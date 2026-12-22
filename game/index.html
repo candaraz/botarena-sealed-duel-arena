@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotArena — sealed-bid duel arena for autonomous bots</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #0a0e1a; color: #e8ecf8; font-family: "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 18px; padding: 14px 26px; background: linear-gradient(90deg,#131a33,#0a0e1a); border-bottom: 3px solid #ffb020; }
+  .logo { font-size: 34px; font-weight: 900; letter-spacing: 1px; }
+  .logo span { color: #ffb020; }
+  .tag { color: #93a0c4; font-size: 14px; }
+  nav { margin-left: auto; display: flex; gap: 8px; }
+  nav button { background: #1a2242; color: #cdd6f4; border: 1px solid #33406e; border-radius: 10px; padding: 9px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  nav button.on { background: #ffb020; color: #141414; border-color: #ffb020; }
+  main { padding: 20px 26px; max-width: 1280px; margin: 0 auto; }
+  .controls { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-bottom: 16px; }
+  label { font-size: 12px; color: #93a0c4; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 5px; }
+  select, input, textarea { background: #141b36; color: #fff; border: 1px solid #33406e; border-radius: 9px; padding: 9px 12px; font-size: 16px; }
+  .btn { background: #ffb020; color: #141414; border: 0; border-radius: 10px; padding: 10px 18px; font-size: 16px; font-weight: 800; cursor: pointer; }
+  .btn.ghost { background: #1a2242; color: #e8ecf8; border: 1px solid #33406e; }
+  .seedhash { margin-left: auto; text-align: right; font-family: ui-monospace, Consolas, monospace; }
+  .seedhash .big { font-size: 30px; font-weight: 800; color: #fff; }
+  .seedhash .big b { color: #ffb020; }
+  .versus { display: grid; grid-template-columns: 1fr 340px 1fr; gap: 16px; align-items: stretch; }
+  .botcard { background: linear-gradient(160deg,#18224a,#10162e); border: 2px solid #33406e; border-radius: 18px; padding: 18px; }
+  .botcard.win { border-color: #9dff57; box-shadow: 0 0 26px rgba(157,255,87,.35); }
+  .botname { font-size: 40px; font-weight: 900; }
+  .bottag { color: #93a0c4; font-size: 14px; min-height: 20px; }
+  .score { font-size: 64px; font-weight: 900; line-height: 1; margin: 10px 0 2px; }
+  .scorelabel { color: #93a0c4; font-size: 13px; font-weight: 700; letter-spacing: 1px; }
+  .capbar { height: 18px; background: #0a0e1a; border-radius: 9px; overflow: hidden; margin: 12px 0 6px; border: 1px solid #33406e; }
+  .capfill { height: 100%; transition: width .3s; }
+  .captext { font-family: ui-monospace, monospace; font-size: 15px; color: #cdd6f4; }
+  .bid { margin-top: 14px; font-size: 30px; font-weight: 900; }
+  .bid small { display: block; font-size: 12px; color: #93a0c4; letter-spacing: 2px; }
+  .ordercard { background: #ffb020; color: #141414; border-radius: 18px; padding: 18px; text-align: center; }
+  .ordercard .num { font-size: 15px; font-weight: 800; letter-spacing: 2px; }
+  .ordercard .size { font-size: 58px; font-weight: 900; line-height: 1.05; }
+  .ordercard .ceil { font-size: 21px; font-weight: 800; }
+  .ordercard .why { margin-top: 10px; font-size: 15px; font-weight: 700; background: rgba(0,0,0,.12); border-radius: 10px; padding: 8px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 15px; }
+  th { text-align: left; color: #93a0c4; font-size: 12px; letter-spacing: 1px; padding: 7px 10px; border-bottom: 2px solid #33406e; }
+  td { padding: 7px 10px; border-bottom: 1px solid #1e2749; font-family: ui-monospace, monospace; }
+  tr.cur td { background: #1d2a58; font-weight: 800; }
+  h2 { font-size: 28px; margin-bottom: 6px; }
+  .sub { color: #93a0c4; margin-bottom: 14px; font-size: 15px; }
+  .panel { background: #10162e; border: 1px solid #26315c; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+  pre { background: #070b16; border-radius: 12px; padding: 16px; overflow: auto; font-size: 14px; line-height: 1.5; color: #b7f0c9; }
+  .replayhead { font-family: ui-monospace, monospace; font-size: 52px; font-weight: 900; }
+  .replayhead b { color: #ffb020; }
+  input[type=range] { width: 100%; padding: 0; }
+  .diff-pos { color: #9dff57; font-weight: 900; } .diff-neg { color: #ff5d8f; font-weight: 900; }
+  .hidden { display: none; }
+  footer { padding: 14px 26px; color: #5f6c94; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="logo">BOT<span>ARENA</span></div>
+    <div class="tag">sealed-bid delivery duels · 30 orders · played twice, seats swapped · seat A wins ties</div>
+  </div>
+  <nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<footer>Deterministic engine: same seed + same bots = same duel log, every time. Runs fully offline, no network requests.</footer>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>
